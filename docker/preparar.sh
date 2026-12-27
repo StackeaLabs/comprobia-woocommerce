@@ -8,8 +8,8 @@ cd /var/www/html
 until wp db check >/dev/null 2>&1; do sleep 2; done
 
 if ! wp core is-installed 2>/dev/null; then
-  wp core install --url=http://localhost:8092 --title='Tienda de pruebas NexoCPE' \
-    --admin_user=admin --admin_password="${WP_ADMIN_PASSWORD:-nexocpe-pruebas}" \
+  wp core install --url=http://localhost:8092 --title='Tienda de pruebas Comprobia' \
+    --admin_user=admin --admin_password="${WP_ADMIN_PASSWORD:-comprobia-pruebas}" \
     --admin_email=admin@tienda.test --skip-email
 fi
 

@@ -3,11 +3,11 @@
  * Pruebas del mapeador, sin WordPress ni dependencias: `php tests/mapeador-test.php`.
  * Sale con código 1 si alguna falla.
  *
- * @package NexoCPE_WooCommerce
+ * @package Comprobia_WooCommerce
  */
 
-define( 'NEXOCPE_PRUEBAS', true );
-require __DIR__ . '/../includes/class-nexocpe-mapeador.php';
+define( 'COMPROBIA_PRUEBAS', true );
+require __DIR__ . '/../includes/class-comprobia-mapeador.php';
 
 $fallos = 0;
 $total  = 0;
@@ -34,7 +34,7 @@ function igual( $esperado, $real, $que = '' ) {
 function lanza( callable $fn, $fragmento ) {
 	try {
 		$fn();
-	} catch ( NexoCPE_Pedido_No_Emitible $e ) {
+	} catch ( Comprobia_Pedido_No_Emitible $e ) {
 		if ( false === strpos( $e->getMessage(), $fragmento ) ) {
 			throw new RuntimeException( "El mensaje no dice «{$fragmento}»: " . $e->getMessage() );
 		}
@@ -70,7 +70,7 @@ echo "Mapeador\n";
 prueba(
 	'boleta sin cliente: precio con IGV por línea, envío como servicio',
 	function () use ( $ajustes ) {
-		$c = NexoCPE_Mapeador::cuerpo( pedido(), $ajustes );
+		$c = Comprobia_Mapeador::cuerpo( pedido(), $ajustes );
 
 		igual( '03', $c['tipo_documento'], 'tipo' );
 		igual( 'B001', $c['serie'], 'serie' );
@@ -90,20 +90,20 @@ prueba(
 	'cantidad × precio vuelve al céntimo cobrado',
 	function () {
 		foreach ( array( array( 1000, 3 ), array( 1, 7 ), array( 99999, 13 ), array( 12345, 1 ), array( 200, 6 ) ) as list( $centimos, $cantidad ) ) {
-			$precio = NexoCPE_Mapeador::dividir( $centimos * 10, $cantidad * 1000, 10 );
+			$precio = Comprobia_Mapeador::dividir( $centimos * 10, $cantidad * 1000, 10 );
 			$vuelta = (int) round( (float) $precio * $cantidad * 100 );
 			igual( $centimos, $vuelta, "{$centimos} céntimos / {$cantidad}" );
 		}
 
-		igual( '0.6666666667', NexoCPE_Mapeador::dividir( 2, 3, 10 ), 'redondeo hacia arriba' );
-		igual( '1', NexoCPE_Mapeador::dividir( 9999999999999, 9999999999999, 10 ), 'exacto' );
+		igual( '0.6666666667', Comprobia_Mapeador::dividir( 2, 3, 10 ), 'redondeo hacia arriba' );
+		igual( '1', Comprobia_Mapeador::dividir( 9999999999999, 9999999999999, 10 ), 'exacto' );
 	}
 );
 
 prueba(
 	'factura a un RUC válido, con su razón social y dirección',
 	function () use ( $ajustes ) {
-		$c = NexoCPE_Mapeador::cuerpo( pedido( array( 'cliente' => array( 'ruc' => '20100066603', 'razon_social' => 'EMPRESA SAC', 'direccion' => 'AV. LIMA 123', 'email' => 'pagos@empresa.pe' ) ) ), $ajustes );
+		$c = Comprobia_Mapeador::cuerpo( pedido( array( 'cliente' => array( 'ruc' => '20100066603', 'razon_social' => 'EMPRESA SAC', 'direccion' => 'AV. LIMA 123', 'email' => 'pagos@empresa.pe' ) ) ), $ajustes );
 
 		igual( '01', $c['tipo_documento'], 'tipo' );
 		igual( 'F001', $c['serie'], 'serie' );
@@ -115,8 +115,8 @@ prueba(
 prueba(
 	'factura: RUC con el dígito malo o sin razón social se detiene',
 	function () use ( $ajustes ) {
-		lanza( fn () => NexoCPE_Mapeador::cuerpo( pedido( array( 'cliente' => array( 'ruc' => '20100066604', 'razon_social' => 'X' ) ) ), $ajustes ), 'no es válido' );
-		lanza( fn () => NexoCPE_Mapeador::cuerpo( pedido( array( 'cliente' => array( 'ruc' => '20100066603' ) ) ), $ajustes ), 'razón social' );
+		lanza( fn () => Comprobia_Mapeador::cuerpo( pedido( array( 'cliente' => array( 'ruc' => '20100066604', 'razon_social' => 'X' ) ) ), $ajustes ), 'no es válido' );
+		lanza( fn () => Comprobia_Mapeador::cuerpo( pedido( array( 'cliente' => array( 'ruc' => '20100066603' ) ) ), $ajustes ), 'razón social' );
 	}
 );
 
@@ -125,14 +125,14 @@ prueba(
 	function () use ( $ajustes ) {
 		$cara = pedido( array( 'lineas' => array( array( 'nombre' => 'Laptop', 'sku' => 'L1', 'cantidad' => '1', 'total' => '2500', 'impuesto' => '0' ) ) ) );
 
-		lanza( fn () => NexoCPE_Mapeador::cuerpo( $cara, $ajustes ), 'S/ 700' );
+		lanza( fn () => Comprobia_Mapeador::cuerpo( $cara, $ajustes ), 'S/ 700' );
 
 		$cara['cliente']['dni'] = '12345678';
-		$c                      = NexoCPE_Mapeador::cuerpo( $cara, $ajustes );
+		$c                      = Comprobia_Mapeador::cuerpo( $cara, $ajustes );
 		igual( array( '1', '12345678', 'Ana Pérez' ), array( $c['cliente']['tipo_documento'], $c['cliente']['numero_documento'], $c['cliente']['razon_social'] ), 'cliente' );
 
 		$cara['cliente']['dni'] = '1234';
-		lanza( fn () => NexoCPE_Mapeador::cuerpo( $cara, $ajustes ), 'ocho dígitos' );
+		lanza( fn () => Comprobia_Mapeador::cuerpo( $cara, $ajustes ), 'ocho dígitos' );
 	}
 );
 
@@ -141,17 +141,17 @@ prueba(
 	function () use ( $ajustes ) {
 		$dolares = pedido( array( 'moneda' => 'USD' ) );
 
-		lanza( fn () => NexoCPE_Mapeador::cuerpo( $dolares, $ajustes ), 'tipo de cambio' );
+		lanza( fn () => Comprobia_Mapeador::cuerpo( $dolares, $ajustes ), 'tipo de cambio' );
 
 		$dolares['cliente']['dni'] = '12345678';
-		igual( 'USD', NexoCPE_Mapeador::cuerpo( $dolares, $ajustes )['moneda'], 'moneda' );
+		igual( 'USD', Comprobia_Mapeador::cuerpo( $dolares, $ajustes )['moneda'], 'moneda' );
 	}
 );
 
 prueba(
 	'con los impuestos de WooCommerce: precio = total + impuesto, siempre gravado',
 	function () {
-		$c = NexoCPE_Mapeador::cuerpo(
+		$c = Comprobia_Mapeador::cuerpo(
 			pedido( array( 'lineas' => array( array( 'nombre' => 'Libro', 'sku' => 'B', 'cantidad' => '1', 'total' => '100.00', 'impuesto' => '18.00' ) ), 'envio' => array() ) ),
 			array( 'serie_factura' => 'F001', 'serie_boleta' => 'B001', 'afectacion' => '20' )
 		);
@@ -165,18 +165,18 @@ prueba(
 prueba(
 	'lo que no sabe emitir bien no lo adivina',
 	function () use ( $ajustes ) {
-		lanza( fn () => NexoCPE_Mapeador::cuerpo( pedido( array( 'lineas' => array( array( 'nombre' => 'Regalo', 'sku' => 'R', 'cantidad' => '1', 'total' => '0', 'impuesto' => '0' ) ) ) ), $ajustes ), 'no tiene precio' );
-		lanza( fn () => NexoCPE_Mapeador::cuerpo( pedido( array( 'cargos' => array( array( 'nombre' => 'Descuento', 'total' => '-5', 'impuesto' => '0' ) ) ) ), $ajustes ), 'negativo' );
-		lanza( fn () => NexoCPE_Mapeador::cuerpo( pedido( array( 'moneda' => 'EUR' ) ), $ajustes ), 'PEN' );
-		lanza( fn () => NexoCPE_Mapeador::cuerpo( pedido( array( 'lineas' => array( array( 'nombre' => 'Tela', 'sku' => 'T', 'cantidad' => '1.2345', 'total' => '10', 'impuesto' => '0' ) ) ) ), $ajustes ), 'cantidad' );
-		lanza( fn () => NexoCPE_Mapeador::cuerpo( pedido(), array( 'serie_factura' => 'F001', 'serie_boleta' => 'F002', 'afectacion' => '10' ) ), 'serie' );
+		lanza( fn () => Comprobia_Mapeador::cuerpo( pedido( array( 'lineas' => array( array( 'nombre' => 'Regalo', 'sku' => 'R', 'cantidad' => '1', 'total' => '0', 'impuesto' => '0' ) ) ) ), $ajustes ), 'no tiene precio' );
+		lanza( fn () => Comprobia_Mapeador::cuerpo( pedido( array( 'cargos' => array( array( 'nombre' => 'Descuento', 'total' => '-5', 'impuesto' => '0' ) ) ) ), $ajustes ), 'negativo' );
+		lanza( fn () => Comprobia_Mapeador::cuerpo( pedido( array( 'moneda' => 'EUR' ) ), $ajustes ), 'PEN' );
+		lanza( fn () => Comprobia_Mapeador::cuerpo( pedido( array( 'lineas' => array( array( 'nombre' => 'Tela', 'sku' => 'T', 'cantidad' => '1.2345', 'total' => '10', 'impuesto' => '0' ) ) ) ), $ajustes ), 'cantidad' );
+		lanza( fn () => Comprobia_Mapeador::cuerpo( pedido(), array( 'serie_factura' => 'F001', 'serie_boleta' => 'F002', 'afectacion' => '10' ) ), 'serie' );
 	}
 );
 
 prueba(
 	'cantidades con decimales y cargos positivos',
 	function () use ( $ajustes ) {
-		$c = NexoCPE_Mapeador::cuerpo(
+		$c = Comprobia_Mapeador::cuerpo(
 			pedido(
 				array(
 					'lineas' => array( array( 'nombre' => 'Tela', 'sku' => 'T', 'cantidad' => '1.5', 'total' => '30', 'impuesto' => '0' ) ),
@@ -193,12 +193,12 @@ prueba(
 );
 
 prueba(
-	'el módulo 11 coincide con el de NexoCPE',
+	'el módulo 11 coincide con el de Comprobia',
 	function () {
-		igual( true, NexoCPE_Mapeador::ruc_valido( '20100066603' ), 'manual del programador' );
-		igual( true, NexoCPE_Mapeador::ruc_valido( '20480072872' ), 'REST de la GRE' );
-		igual( false, NexoCPE_Mapeador::ruc_valido( '20480072873' ), 'dígito malo' );
-		igual( false, NexoCPE_Mapeador::ruc_valido( '2048007287' ), 'diez dígitos' );
+		igual( true, Comprobia_Mapeador::ruc_valido( '20100066603' ), 'manual del programador' );
+		igual( true, Comprobia_Mapeador::ruc_valido( '20480072872' ), 'REST de la GRE' );
+		igual( false, Comprobia_Mapeador::ruc_valido( '20480072873' ), 'dígito malo' );
+		igual( false, Comprobia_Mapeador::ruc_valido( '2048007287' ), 'diez dígitos' );
 	}
 );
 
@@ -209,12 +209,12 @@ prueba(
 		$readme = file_get_contents( __DIR__ . '/../readme.txt' );
 
 		preg_match( '/^ \* Version:\s+(\S+)/m', $plugin, $cabecera );
-		preg_match( "/define\( 'NEXOCPE_WC_VERSION', '([^']+)' \);/", $plugin, $constante );
+		preg_match( "/define\( 'COMPROBIA_WC_VERSION', '([^']+)' \);/", $plugin, $constante );
 		preg_match( '/^Stable tag:\s+(\S+)/m', $readme, $estable );
 		preg_match( '/^= (\S+) =$/m', $readme, $ultimo_cambio );
 
 		$version = $cabecera[1] ?? 'sin cabecera';
-		igual( $version, $constante[1] ?? null, 'NEXOCPE_WC_VERSION' );
+		igual( $version, $constante[1] ?? null, 'COMPROBIA_WC_VERSION' );
 		igual( $version, $estable[1] ?? null, 'Stable tag del readme' );
 		igual( $version, $ultimo_cambio[1] ?? null, 'primera entrada del changelog' );
 	}

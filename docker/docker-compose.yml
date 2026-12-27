@@ -2,7 +2,7 @@
 #
 #   docker compose -f docker/docker-compose.yml up -d --build
 #   docker compose -f docker/docker-compose.yml run --rm -T cli sh -s < docker/preparar.sh
-#   → http://localhost:8092/wp-admin  (admin / nexocpe-pruebas: sólo para este WordPress local)
+#   → http://localhost:8092/wp-admin  (admin / comprobia-pruebas: sólo para este WordPress local)
 #
 # ⚠️ Sin bind mounts de la carpeta del proyecto (tampoco `configs` con `file:`,
 # que también lo son), a propósito: en Windows, montar
@@ -10,8 +10,8 @@
 # plugin entra en la imagen con COPY y, para probar un cambio sin reconstruir:
 #   docker compose -f docker/docker-compose.yml cp . wp:/var/www/html/wp-content/plugins/comprobia-woocommerce
 #
-# NexoCPE de desarrollo se alcanza en http://host.docker.internal:8091.
-name: nexocpe-woo
+# Comprobia de desarrollo se alcanza en http://host.docker.internal:8091.
+name: comprobia-woo
 
 services:
   db:

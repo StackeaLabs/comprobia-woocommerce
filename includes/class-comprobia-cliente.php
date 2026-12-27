@@ -1,17 +1,17 @@
 <?php
 /**
- * El cliente HTTP de la v1 de NexoCPE, con la API HTTP de WordPress
+ * El cliente HTTP de la v1 de Comprobia, con la API HTTP de WordPress
  * (wp_remote_*): sin dependencias.
  *
  * Nunca escribe la clave en un log ni la devuelve en un error: el mensaje que
- * vuelve es el de NexoCPE (`message` y `errors`), que no la contiene.
+ * vuelve es el de Comprobia (`message` y `errors`), que no la contiene.
  *
- * @package NexoCPE_WooCommerce
+ * @package Comprobia_WooCommerce
  */
 
 defined( 'ABSPATH' ) || exit;
 
-final class NexoCPE_Cliente {
+final class Comprobia_Cliente {
 
 	/** @var string */
 	private $base;
@@ -71,7 +71,7 @@ final class NexoCPE_Cliente {
 						'Authorization' => 'Bearer ' . $this->clave,
 						'Accept'        => 'application/json',
 						'Content-Type'  => 'application/json',
-						'User-Agent'    => 'Comprobia-WooCommerce/' . NEXOCPE_WC_VERSION,
+						'User-Agent'    => 'Comprobia-WooCommerce/' . COMPROBIA_WC_VERSION,
 					),
 				),
 				$opciones
@@ -94,7 +94,7 @@ final class NexoCPE_Cliente {
 		);
 	}
 
-	/** El mensaje de NexoCPE con sus errores por campo, legible para quien atiende la tienda. */
+	/** El mensaje de Comprobia con sus errores por campo, legible para quien atiende la tienda. */
 	private static function mensaje( $estado, array $cuerpo ) {
 		$mensaje = isset( $cuerpo['message'] ) ? (string) $cuerpo['message'] : "Comprobia respondió {$estado}.";
 		$detalle = array();

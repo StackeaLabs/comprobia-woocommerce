@@ -1,8 +1,8 @@
 <?php
 /**
- * Arma el JSON de la v1 de NexoCPE a partir de un pedido.
+ * Arma el JSON de la v1 de Comprobia a partir de un pedido.
  *
- * PURO a propósito: recibe un arreglo plano (lo arma NexoCPE_Pedidos desde el
+ * PURO a propósito: recibe un arreglo plano (lo arma Comprobia_Pedidos desde el
  * WC_Order) y devuelve el cuerpo de POST /api/v1/{ruc}/comprobantes. Así se
  * prueba sin WordPress (tests/mapeador-test.php), y las reglas viven en un
  * solo sitio.
@@ -11,7 +11,7 @@
  *
  * 1. Se manda el PRECIO CON IGV (`precio_unitario`): (total + impuesto) / cantidad
  *    de la línea, que es lo que pagó el cliente con los cupones ya aplicados.
- *    El IGV lo calcula NexoCPE por línea. Así da igual si la tienda tiene los
+ *    El IGV lo calcula Comprobia por línea. Así da igual si la tienda tiene los
  *    impuestos de WooCommerce activados o no.
  * 2. La división se hace con enteros y 10 decimales, sin float: cantidad ×
  *    precio vuelve al céntimo exacto de lo cobrado.
@@ -20,31 +20,31 @@
  *    y el comprobante se emite desde el panel. Un comprobante distinto de lo
  *    cobrado es peor que ninguno.
  *
- * @package NexoCPE_WooCommerce
+ * @package Comprobia_WooCommerce
  */
 
-defined( 'ABSPATH' ) || defined( 'NEXOCPE_PRUEBAS' ) || exit;
+defined( 'ABSPATH' ) || defined( 'COMPROBIA_PRUEBAS' ) || exit;
 
 /** El pedido no se puede emitir tal cual: el mensaje dice por qué. */
-class NexoCPE_Pedido_No_Emitible extends RuntimeException {}
+class Comprobia_Pedido_No_Emitible extends RuntimeException {}
 
-final class NexoCPE_Mapeador {
+final class Comprobia_Mapeador {
 
-	/** Una boleta por encima de esto necesita el documento del cliente (RN-B1 de NexoCPE, regla 2514 de SUNAT). */
+	/** Una boleta por encima de esto necesita el documento del cliente (RN-B1 de Comprobia, regla 2514 de SUNAT). */
 	const TOPE_BOLETA_SIN_CLIENTE = 70000; // céntimos
 
 	/**
 	 * @param array $pedido  id, moneda, fecha (Y-m-d, hora de Lima), lineas[], envio?, cargos[], cliente{}.
 	 * @param array $ajustes serie_factura, serie_boleta, afectacion (10|20|30).
 	 * @return array El cuerpo para la v1.
-	 * @throws NexoCPE_Pedido_No_Emitible Si el pedido no se puede emitir tal cual.
+	 * @throws Comprobia_Pedido_No_Emitible Si el pedido no se puede emitir tal cual.
 	 */
 	public static function cuerpo( array $pedido, array $ajustes ) {
 		$cliente = isset( $pedido['cliente'] ) && is_array( $pedido['cliente'] ) ? $pedido['cliente'] : array();
 		$moneda  = strtoupper( (string) ( isset( $pedido['moneda'] ) ? $pedido['moneda'] : 'PEN' ) );
 
 		if ( ! in_array( $moneda, array( 'PEN', 'USD' ), true ) ) {
-			throw new NexoCPE_Pedido_No_Emitible( "La moneda del pedido es {$moneda}: Comprobia emite en soles (PEN) o dólares (USD)." );
+			throw new Comprobia_Pedido_No_Emitible( "La moneda del pedido es {$moneda}: Comprobia emite en soles (PEN) o dólares (USD)." );
 		}
 
 		$items = array();
@@ -94,20 +94,20 @@ final class NexoCPE_Mapeador {
 		}
 
 		if ( array() === $items ) {
-			throw new NexoCPE_Pedido_No_Emitible( 'El pedido no tiene líneas que facturar.' );
+			throw new Comprobia_Pedido_No_Emitible( 'El pedido no tiene líneas que facturar.' );
 		}
 
 		$ruc = self::solo_digitos( isset( $cliente['ruc'] ) ? $cliente['ruc'] : '' );
 
 		if ( '' !== $ruc ) {
 			if ( ! self::ruc_valido( $ruc ) ) {
-				throw new NexoCPE_Pedido_No_Emitible( "El RUC «{$ruc}» no es válido: revisa los once dígitos." );
+				throw new Comprobia_Pedido_No_Emitible( "El RUC «{$ruc}» no es válido: revisa los once dígitos." );
 			}
 
 			$razon = trim( (string) ( isset( $cliente['razon_social'] ) ? $cliente['razon_social'] : '' ) );
 
 			if ( '' === $razon ) {
-				throw new NexoCPE_Pedido_No_Emitible( 'Para una factura falta la razón social del cliente.' );
+				throw new Comprobia_Pedido_No_Emitible( 'Para una factura falta la razón social del cliente.' );
 			}
 
 			$tipo      = '01';
@@ -129,17 +129,17 @@ final class NexoCPE_Mapeador {
 			$serie  = $ajustes['serie_boleta'];
 
 			if ( '' !== $dni && 8 !== strlen( $dni ) ) {
-				throw new NexoCPE_Pedido_No_Emitible( "El DNI «{$dni}» no tiene ocho dígitos." );
+				throw new Comprobia_Pedido_No_Emitible( "El DNI «{$dni}» no tiene ocho dígitos." );
 			}
 
 			if ( '' === $dni && 'PEN' === $moneda && $total > self::TOPE_BOLETA_SIN_CLIENTE ) {
-				throw new NexoCPE_Pedido_No_Emitible( 'Una boleta de más de S/ 700 necesita el DNI del cliente: agrégalo al pedido y vuelve a emitir.' );
+				throw new Comprobia_Pedido_No_Emitible( 'Una boleta de más de S/ 700 necesita el DNI del cliente: agrégalo al pedido y vuelve a emitir.' );
 			}
 
 			// En dólares el tope de S/ 700 se mide también convertido, con el tipo
 			// de cambio del día, que aquí no se conoce: sin DNI no se adivina.
 			if ( '' === $dni && 'USD' === $moneda ) {
-				throw new NexoCPE_Pedido_No_Emitible( 'Una boleta en dólares necesita el DNI del cliente: el tope de S/ 700 depende del tipo de cambio del día. Agrégalo al pedido y vuelve a emitir.' );
+				throw new Comprobia_Pedido_No_Emitible( 'Una boleta en dólares necesita el DNI del cliente: el tope de S/ 700 depende del tipo de cambio del día. Agrégalo al pedido y vuelve a emitir.' );
 			}
 
 			$adquirente = '' === $dni
@@ -160,7 +160,7 @@ final class NexoCPE_Mapeador {
 		}
 
 		if ( ! preg_match( '/^' . ( '01' === $tipo ? 'F' : 'B' ) . '[A-Z0-9]{3}$/', (string) $serie ) ) {
-			throw new NexoCPE_Pedido_No_Emitible( "La serie «{$serie}» no es de " . ( '01' === $tipo ? 'factura (F…)' : 'boleta (B…)' ) . ': revísala en los ajustes del plugin.' );
+			throw new Comprobia_Pedido_No_Emitible( "La serie «{$serie}» no es de " . ( '01' === $tipo ? 'factura (F…)' : 'boleta (B…)' ) . ': revísala en los ajustes del plugin.' );
 		}
 
 		return array(
@@ -182,7 +182,7 @@ final class NexoCPE_Mapeador {
 	 * @param array      $ajustes afectacion.
 	 * @param int|string $que     Para el mensaje de error.
 	 * @return array
-	 * @throws NexoCPE_Pedido_No_Emitible Si la línea no se puede emitir.
+	 * @throws Comprobia_Pedido_No_Emitible Si la línea no se puede emitir.
 	 */
 	private static function item( array $linea, array $ajustes, $que ) {
 		$nombre   = trim( (string) $linea['nombre'] );
@@ -190,7 +190,7 @@ final class NexoCPE_Mapeador {
 		$milesimas = self::milesimas( (string) $linea['cantidad'], $que );
 
 		if ( $centimos <= 0 ) {
-			throw new NexoCPE_Pedido_No_Emitible(
+			throw new Comprobia_Pedido_No_Emitible(
 				is_int( $que )
 					? "La línea {$que} («{$nombre}») no tiene precio. Los regalos y bonificaciones se emiten desde el panel de Comprobia."
 					: "El {$que} es negativo o cero: los descuentos van en el precio de cada producto (un cupón)."
@@ -240,7 +240,7 @@ final class NexoCPE_Mapeador {
 	/** «2» → 2000, «1.5» → 1500. Más de 3 decimales no se adivina. */
 	private static function milesimas( $cantidad, $que ) {
 		if ( ! preg_match( '/^\d+(\.(\d{1,3}))?$/', trim( $cantidad ), $m ) || (float) $cantidad <= 0 ) {
-			throw new NexoCPE_Pedido_No_Emitible( "La cantidad «{$cantidad}» de la línea {$que} no es válida (hasta 3 decimales)." );
+			throw new Comprobia_Pedido_No_Emitible( "La cantidad «{$cantidad}» de la línea {$que} no es válida (hasta 3 decimales)." );
 		}
 
 		$decimales = isset( $m[2] ) ? str_pad( $m[2], 3, '0' ) : '000';
@@ -300,7 +300,7 @@ final class NexoCPE_Mapeador {
 		return preg_replace( '/\D/', '', (string) $valor );
 	}
 
-	/** Módulo 11 de SUNAT: la misma red contra el dedazo que usa NexoCPE al dar de alta un emisor. */
+	/** Módulo 11 de SUNAT: la misma red contra el dedazo que usa Comprobia al dar de alta un emisor. */
 	public static function ruc_valido( $ruc ) {
 		if ( ! preg_match( '/^\d{11}$/', $ruc ) ) {
 			return false;

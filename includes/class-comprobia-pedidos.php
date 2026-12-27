@@ -1,20 +1,20 @@
 <?php
 /**
- * Lo que pasa con un pedido: emitir su comprobante, reintentar si NexoCPE no
+ * Lo que pasa con un pedido: emitir su comprobante, reintentar si Comprobia no
  * contestó, refrescar el estado ante SUNAT y enseñarlo en el pedido, en «Mi
  * cuenta» y en el correo.
  *
  * Emite EN EL MOMENTO en que el pedido cambia de estado (prioridad 5, antes
- * del correo de WooCommerce, que así sale con el comprobante) y, si NexoCPE no
+ * del correo de WooCommerce, que así sale con el comprobante) y, si Comprobia no
  * responde, reintenta en segundo plano con Action Scheduler. La
  * Idempotency-Key es fija por pedido: ningún reintento emite dos veces.
  *
- * @package NexoCPE_WooCommerce
+ * @package Comprobia_WooCommerce
  */
 
 defined( 'ABSPATH' ) || exit;
 
-final class NexoCPE_Pedidos {
+final class Comprobia_Pedidos {
 
 	const ACCION_EMITIR   = 'nexocpe_emitir_pedido';
 	const ACCION_ESTADO   = 'nexocpe_actualizar_estado';
@@ -22,7 +22,7 @@ final class NexoCPE_Pedidos {
 	const MAX_INTENTOS    = 6;
 	const MAX_CONSULTAS   = 8;
 
-	/** Estados de NexoCPE que ya no cambian solos. */
+	/** Estados de Comprobia que ya no cambian solos. */
 	const FINALES = array( 'ACEPTADO', 'ACEPTADO_CON_OBS', 'RECHAZADO', 'ANULADO', 'VENCIDO' );
 
 	public static function registrar() {
@@ -39,13 +39,13 @@ final class NexoCPE_Pedidos {
 	}
 
 	public static function al_completarse( $order_id ) {
-		if ( 'completed' === NexoCPE_Plugin::ajuste( 'disparador', 'completed' ) ) {
+		if ( 'completed' === Comprobia_Plugin::ajuste( 'disparador', 'completed' ) ) {
 			self::emitir( $order_id, 1 );
 		}
 	}
 
 	public static function al_procesarse( $order_id ) {
-		if ( 'processing' === NexoCPE_Plugin::ajuste( 'disparador', 'completed' ) ) {
+		if ( 'processing' === Comprobia_Plugin::ajuste( 'disparador', 'completed' ) ) {
 			self::emitir( $order_id, 1 );
 		}
 	}
@@ -58,7 +58,7 @@ final class NexoCPE_Pedidos {
 			return;
 		}
 
-		$cliente = NexoCPE_Plugin::cliente();
+		$cliente = Comprobia_Plugin::cliente();
 
 		if ( ! $cliente->configurado() ) {
 			self::fallo( $order, 'Falta configurar Comprobia (WooCommerce → Ajustes → Integración).' );
@@ -67,8 +67,8 @@ final class NexoCPE_Pedidos {
 		}
 
 		try {
-			$cuerpo = NexoCPE_Mapeador::cuerpo( self::datos( $order ), NexoCPE_Plugin::ajustes() );
-		} catch ( NexoCPE_Pedido_No_Emitible $e ) {
+			$cuerpo = Comprobia_Mapeador::cuerpo( self::datos( $order ), Comprobia_Plugin::ajustes() );
+		} catch ( Comprobia_Pedido_No_Emitible $e ) {
 			self::fallo( $order, $e->getMessage() );
 
 			return;
@@ -82,7 +82,7 @@ final class NexoCPE_Pedidos {
 			return;
 		}
 
-		// Sin respuesta, NexoCPE caído, demasiadas peticiones, o la misma clave
+		// Sin respuesta, Comprobia caído, demasiadas peticiones, o la misma clave
 		// todavía en curso: se reintenta con la MISMA clave.
 		$transitorio = 0 === $r['estado'] || $r['estado'] >= 500 || 429 === $r['estado']
 			|| ( 409 === $r['estado'] && isset( $r['cuerpo']['code'] ) && 'IDEMPOTENCY_CONFLICT' === $r['cuerpo']['code'] );
@@ -99,7 +99,7 @@ final class NexoCPE_Pedidos {
 		self::fallo( $order, (string) $r['error'] );
 	}
 
-	/** Pregunta a NexoCPE por el estado ante SUNAT (una boleta se acepta con el resumen de la madrugada). */
+	/** Pregunta a Comprobia por el estado ante SUNAT (una boleta se acepta con el resumen de la madrugada). */
 	public static function actualizar_estado( $order_id, $vez = 1 ) {
 		$order = wc_get_order( $order_id );
 		$id    = $order instanceof WC_Order ? (string) $order->get_meta( '_nexocpe_id' ) : '';
@@ -108,7 +108,7 @@ final class NexoCPE_Pedidos {
 			return;
 		}
 
-		$r = NexoCPE_Plugin::cliente()->comprobante( $id );
+		$r = Comprobia_Plugin::cliente()->comprobante( $id );
 
 		if ( 200 === $r['estado'] ) {
 			$datos = isset( $r['cuerpo']['data'] ) && is_array( $r['cuerpo']['data'] ) ? $r['cuerpo']['data'] : $r['cuerpo'];
@@ -170,7 +170,7 @@ final class NexoCPE_Pedidos {
 			'id'      => $order->get_order_number(),
 			'moneda'  => $order->get_currency(),
 			// La fecha de HOY en Lima, no la del servidor ni la UTC: desde las
-			// 19:00 de Lima, la UTC ya es mañana y NexoCPE la rechaza.
+			// 19:00 de Lima, la UTC ya es mañana y Comprobia la rechaza.
 			'fecha'   => ( new DateTime( 'now', new DateTimeZone( 'America/Lima' ) ) )->format( 'Y-m-d' ),
 			'lineas'  => $lineas,
 			'envio'   => array(
@@ -180,9 +180,9 @@ final class NexoCPE_Pedidos {
 			),
 			'cargos'  => $cargos,
 			'cliente' => array(
-				'ruc'          => 'factura' === NexoCPE_Checkout::dato( $order, 'comprobante' ) ? NexoCPE_Checkout::dato( $order, 'documento' ) : '',
-				'dni'          => 'factura' === NexoCPE_Checkout::dato( $order, 'comprobante' ) ? '' : NexoCPE_Checkout::dato( $order, 'documento' ),
-				'razon_social' => NexoCPE_Checkout::dato( $order, 'razon_social' ),
+				'ruc'          => 'factura' === Comprobia_Checkout::dato( $order, 'comprobante' ) ? Comprobia_Checkout::dato( $order, 'documento' ) : '',
+				'dni'          => 'factura' === Comprobia_Checkout::dato( $order, 'comprobante' ) ? '' : Comprobia_Checkout::dato( $order, 'documento' ),
+				'razon_social' => Comprobia_Checkout::dato( $order, 'razon_social' ),
 				'nombre'       => trim( $order->get_billing_first_name() . ' ' . $order->get_billing_last_name() ),
 				'direccion'    => $direccion,
 				'email'        => $order->get_billing_email(),
@@ -266,7 +266,7 @@ final class NexoCPE_Pedidos {
 			echo '<p style="color:#b32d2e">' . esc_html( $error ) . '</p>';
 		}
 
-		$tipo = NexoCPE_Checkout::dato( $order, 'comprobante' );
+		$tipo = Comprobia_Checkout::dato( $order, 'comprobante' );
 		?>
 		<p>
 			<label for="nexocpe_comprobante">Comprobante</label><br>
@@ -277,11 +277,11 @@ final class NexoCPE_Pedidos {
 		</p>
 		<p>
 			<label for="nexocpe_documento">DNI o RUC</label><br>
-			<input type="text" name="nexocpe_documento" id="nexocpe_documento" value="<?php echo esc_attr( NexoCPE_Checkout::dato( $order, 'documento' ) ); ?>" style="width:100%">
+			<input type="text" name="nexocpe_documento" id="nexocpe_documento" value="<?php echo esc_attr( Comprobia_Checkout::dato( $order, 'documento' ) ); ?>" style="width:100%">
 		</p>
 		<p>
 			<label for="nexocpe_razon_social">Razón social (factura)</label><br>
-			<input type="text" name="nexocpe_razon_social" id="nexocpe_razon_social" value="<?php echo esc_attr( NexoCPE_Checkout::dato( $order, 'razon_social' ) ); ?>" style="width:100%">
+			<input type="text" name="nexocpe_razon_social" id="nexocpe_razon_social" value="<?php echo esc_attr( Comprobia_Checkout::dato( $order, 'razon_social' ) ); ?>" style="width:100%">
 		</p>
 		<button type="submit" class="button button-primary" name="nexocpe_accion" value="emitir">Guardar y emitir</button>
 		<?php

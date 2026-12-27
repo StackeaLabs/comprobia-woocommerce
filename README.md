@@ -7,7 +7,7 @@ Bloque C5c del backlog de Comprobia.
 ## Cómo funciona
 
 ```
-pedido → Completado ─(prioridad 5, antes del correo)─→ NexoCPE_Mapeador → POST /api/v1/{ruc}/comprobantes
+pedido → Completado ─(prioridad 5, antes del correo)─→ Comprobia_Mapeador → POST /api/v1/{ruc}/comprobantes
                                                                               │ 202
             correo «pedido completado» con el enlace ←── meta del pedido ←────┘
             sin respuesta / 5xx / 429 → Action Scheduler reintenta (1, 5, 15, 45, 135 min), misma Idempotency-Key
@@ -16,11 +16,11 @@ pedido → Completado ─(prioridad 5, antes del correo)─→ NexoCPE_Mapeador 
 
 | Pieza | Qué hace |
 |---|---|
-| `includes/class-nexocpe-mapeador.php` | **Puro** (sin WordPress): pedido → JSON de la v1. Precio con IGV = (total + impuesto) / cantidad, en enteros con 10 decimales |
-| `includes/class-nexocpe-cliente.php` | HTTP con `wp_remote_*`, sin dependencias |
-| `includes/class-nexocpe-pedidos.php` | Ganchos de estado, reintentos, estado ante SUNAT, caja del admin, enlace para el cliente |
-| `includes/class-nexocpe-checkout.php` | «¿Boleta o factura?» en el checkout clásico y en el de bloques |
-| `includes/class-nexocpe-integracion.php` | Ajustes (WooCommerce → Ajustes → Integración); la clave no se vuelve a pintar |
+| `includes/class-comprobia-mapeador.php` | **Puro** (sin WordPress): pedido → JSON de la v1. Precio con IGV = (total + impuesto) / cantidad, en enteros con 10 decimales |
+| `includes/class-comprobia-cliente.php` | HTTP con `wp_remote_*`, sin dependencias |
+| `includes/class-comprobia-pedidos.php` | Ganchos de estado, reintentos, estado ante SUNAT, caja del admin, enlace para el cliente |
+| `includes/class-comprobia-checkout.php` | «¿Boleta o factura?» en el checkout clásico y en el de bloques |
+| `includes/class-comprobia-integracion.php` | Ajustes (WooCommerce → Ajustes → Integración); la clave no se vuelve a pintar |
 
 Decisiones que no se cambian a la ligera:
 
@@ -61,7 +61,7 @@ en la base de una tienda conserva su nombre: los ajustes
 (`woocommerce_nexocpe_settings`, id de integración `nexocpe`), los meta de los
 pedidos (`_nexocpe_*`) y los campos del checkout (`billing_nexocpe_*`,
 `nexocpe/…`). Renombrarlos dejaría a una tienda sin su clave de API y sin el
-comprobante de los pedidos ya emitidos. Las clases `NexoCPE_*` son internas y
-tampoco se tocan.
+comprobante de los pedidos ya emitidos. Los archivos y las clases internas sí
+llevan el nombre nuevo (`Comprobia_*`) desde la 0.1.6.
 
 Licencia GPL-2.0-or-later, como WordPress.

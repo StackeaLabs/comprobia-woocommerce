@@ -4,7 +4,7 @@ Tags: facturacion electronica, sunat, peru, boleta, factura
 Requires at least: 6.4
 Tested up to: 6.8
 Requires PHP: 8.0
-Stable tag: 0.1.5
+Stable tag: 0.1.6
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -46,6 +46,12 @@ SUNAT: https://comprobia.stackealabs.com/desarrolladores/sandbox
    sólo a mano.
 
 == Changelog ==
+
+= 0.1.6 =
+* Los archivos y las clases del plugin llevan el nombre Comprobia. Los ajustes y
+  los comprobantes guardados en los pedidos no cambian de clave.
+* Si la versión anterior (carpeta nexocpe-woocommerce) sigue activa, ésta se
+  aparta y avisa: así ningún pedido se emite dos veces.
 
 = 0.1.5 =
 * El plugin se llama ahora comprobia-woocommerce: carpeta, archivo principal y

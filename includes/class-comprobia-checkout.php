@@ -11,12 +11,12 @@
  * `_nexocpe_razon_social`; lo del checkout de bloques, donde lo deja
  * WooCommerce (dato() lee los dos).
  *
- * @package NexoCPE_WooCommerce
+ * @package Comprobia_WooCommerce
  */
 
 defined( 'ABSPATH' ) || exit;
 
-final class NexoCPE_Checkout {
+final class Comprobia_Checkout {
 
 	const CAMPOS = array( 'comprobante', 'documento', 'razon_social' );
 
@@ -47,7 +47,7 @@ final class NexoCPE_Checkout {
 		$documento = preg_replace( '/\D/', '', (string) $documento );
 
 		if ( 'factura' === $comprobante ) {
-			if ( ! NexoCPE_Mapeador::ruc_valido( $documento ) ) {
+			if ( ! Comprobia_Mapeador::ruc_valido( $documento ) ) {
 				return 'Para la factura escribe un RUC válido (11 dígitos).';
 			}
 

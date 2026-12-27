@@ -1,17 +1,17 @@
 <?php
 /**
- * Los ajustes, en WooCommerce → Ajustes → Integración → NexoCPE.
+ * Los ajustes, en WooCommerce → Ajustes → Integración → Comprobia.
  *
  * La clave de API no se vuelve a pintar en el formulario (ni en el HTML):
  * el campo queda vacío y, si se guarda vacío, se conserva la que había. Al
  * guardar se prueba la conexión pidiendo las series del emisor.
  *
- * @package NexoCPE_WooCommerce
+ * @package Comprobia_WooCommerce
  */
 
 defined( 'ABSPATH' ) || exit;
 
-final class NexoCPE_Integracion extends WC_Integration {
+final class Comprobia_Integracion extends WC_Integration {
 
 	public function __construct() {
 		$this->id                 = 'nexocpe';
@@ -117,7 +117,7 @@ final class NexoCPE_Integracion extends WC_Integration {
 	}
 
 	public function probar_conexion() {
-		$cliente = NexoCPE_Plugin::cliente();
+		$cliente = Comprobia_Plugin::cliente();
 
 		if ( ! $cliente->configurado() ) {
 			WC_Admin_Settings::add_error( 'Comprobia: falta la URL, el RUC o la clave de API.' );
