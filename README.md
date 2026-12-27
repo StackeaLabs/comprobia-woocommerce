@@ -49,7 +49,8 @@ docker compose -f docker/docker-compose.yml run --rm -T cli sh -s < docker/prepa
 ## Empaquetar
 
 ```bash
-git archive --format=zip --prefix=comprobia-woocommerce/ -o comprobia-woocommerce.zip HEAD
+mkdir -p dist
+git archive --format=zip --prefix=comprobia-woocommerce/ -o dist/comprobia-woocommerce-<versión>.zip HEAD
 ```
 
 `.gitattributes` deja fuera `tests/` y `docker/`.
